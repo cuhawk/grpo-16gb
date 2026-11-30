@@ -1,0 +1,19 @@
+# grpo-16gb
+
+> Reproducible GRPO / RLVR post-training toolkit engineered for 1x 16 GB consumer GPUs (RTX 5080) and single-session Colab Pro+ (L4 / A100 / G4).
+
+## Architecture & Modules
+- `grpo_16gb/verifiers.py`: Deterministic, executable programmatic verifiers with zero LLM-as-judge noise:
+  1. `strict_json_schema` — Draft 2020-12 JSON Schema + exact field match + `<think>...</think>` format discipline.
+  2. `python_unit_eval` — AST-checked pure-Python algorithmic evaluation in isolated subprocesses with strict timeouts.
+  3. `math_symbolic_exact` — Exact rational (`Fraction`) + symbolic algebraic equivalence (SymPy when installed, exact AST rational probing fallback).
+- `grpo_16gb/dataset.py`: Deterministic 200-train / 60-eval verifiable dataset generator with disjoint parameter spaces and strict SHA-256 zero-leakage verification (`verify_zero_leakage`).
+- `grpo_16gb/vram_budget.py`: Analytical + live-probed VRAM estimator for `1.5B`, `3B`, `7B/8B`, `14B`, `27B` dense GQA models under QLoRA + GRPO (`G=4, 8`), decomposing base weights, LoRA+grads, 8-bit paged optimizer, activations, KV rollouts, and CUDA overhead.
+- `grpo_16gb/trainer.py`: Multi-seed GRPO/RLVR trainer (`--seeds 42,137,2026`) supporting TRL `GRPOTrainer` and a clean native PyTorch + PEFT fallback (shared frozen 4-bit base via `disable_adapter()` for `pi_ref`, avoiding `LlamaFactory#6792` duplicate-model OOMs), live `torch.cuda.max_memory_allocated()` + `nvidia-smi` logging, 1,000-sample bootstrap 95% CIs, explicit flat/negative seed reporting, and a CI-verifiable CPU toy-policy smoke test (`--smoke-cpu`).
+- `grpo_16gb/cli.py`: `grpo-16gb` CLI (`vram-table`, `build-dataset`, `train`, `eval`).
+- `scripts/colab_grpo_3seed.py`: Drop-in single-file Colab CLI (`gpuq`) 3-seed training script.
+
+## Honesty & Scope Boundaries
+- Analytical VRAM estimates are clearly labeled `analytical_estimate`; live GPU peaks come only from actual CUDA runs.
+- `--smoke-cpu` tests verifier/advantage/KL/bootstrap wiring on a 3-arm tabular toy policy (`backend="cpu_toy_smoke"`) and is NEVER reported as LLM training accuracy.
+- No held-out LLM accuracy claims are fabricated prior to running live GPU training via `make train-5080` or `make train-colab`.

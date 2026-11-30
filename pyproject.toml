@@ -1,0 +1,66 @@
+[project]
+name = "grpo-16gb"
+version = "0.1.0"
+description = "Reproducible GRPO / RLVR post-training toolkit for 1x 16 GB consumer GPUs (RTX 5080) and single-session Colab Pro+ (L4 / A100 / G4)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Soural D" }]
+keywords = ["llm", "grpo", "rlvr", "qlora", "post-training", "verifiers", "reinforcement-learning"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "jsonschema>=4.20,<5.0",
+    "numpy>=1.26,<3.0",
+]
+
+[project.optional-dependencies]
+symbolic = [
+    "sympy>=1.12,<2.0",
+]
+train = [
+    "torch>=2.4",
+    "transformers>=4.46",
+    "peft>=0.13",
+    "trl>=0.15",
+    "bitsandbytes>=0.44",
+    "accelerate>=1.0",
+    "datasets>=3.0",
+]
+dev = [
+    "pytest>=8.3,<10.0",
+    "ruff>=0.8,<1.0",
+]
+
+[project.scripts]
+grpo-16gb = "grpo_16gb.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["grpo_16gb"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4"]
+ignore = ["E501", "SIM108"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["grpo_16gb"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
