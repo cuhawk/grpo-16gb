@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from grpo_16gb import __version__
+from grpo_16gb.audit import run_audit
 from grpo_16gb.dataset import load_jsonl_tasks, save_splits
 from grpo_16gb.trainer import (
     GRPOConfig,
@@ -81,12 +82,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("--predictions", required=True, help="JSONL with {task_id, completion}")
     p_eval.add_argument("--bootstrap", type=int, default=1000)
     p_eval.add_argument("--seed", type=int, default=42)
+
+    p_audit = sub.add_parser("audit", help="run deterministic verifier, CPU KL, and VRAM audits")
+    p_audit.add_argument("--out-dir", default="benchmarks", help="artifact output directory")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.command == "audit":
+        print(json.dumps(run_audit(Path(args.out_dir)), indent=2))
+        return 0
 
     if args.command == "vram-table":
         rows = build_vram_matrix(

@@ -5,6 +5,8 @@ __pycache__/
 venv/
 uv.lock
 .pytest_cache/
+pytest-cache-files-*/
+.tmp/
 .ruff_cache/
 .mypy_cache/
 dist/

@@ -20,11 +20,26 @@ grpo-16gb build-dataset --out data --train-size 200 --eval-size 60 --seed 42
 # 3. Verify the full verifier + advantage + KL + bootstrap CI pipeline on CPU (toy policy smoke test)
 grpo-16gb train --smoke-cpu --seeds 42,137,2026 --max-steps 20 --output-dir runs/smoke_cpu
 
-# 4. Run real 3-seed 4-bit NF4 QLoRA + GRPO on a 16 GB RTX 5080 or Colab L4/A100/G4
+# 4. Audit reward gaming, toy-policy KL stability, and analytical VRAM ceilings on CPU
+grpo-16gb audit --out-dir benchmarks
+
+# 5. Run real 3-seed 4-bit NF4 QLoRA + GRPO on a 16 GB RTX 5080 or Colab L4/A100/G4
 pip install -e ".[train,symbolic]"
 make train-5080      # local 16 GB GPU (Qwen2.5-1.5B-Instruct, seeds 42,137,2026)
 make train-colab     # single-session Colab Pro+ CLI (Qwen2.5-3B-Instruct, seeds 42,137,2026)
 ```
+
+---
+
+## Reproducible Audit Results
+
+Run `grpo-16gb audit --out-dir benchmarks` or `python scripts/run_grpo_audit.py --out-dir benchmarks`. The checked-in artifacts are [`grpo_audit_summary.json`](benchmarks/grpo_audit_summary.json), [`rlvr_reward_gaming_audit.csv`](benchmarks/rlvr_reward_gaming_audit.csv), [`rlvr_kl_stability_3seed.csv`](benchmarks/rlvr_kl_stability_3seed.csv), and [`grpo_vram_ceiling_sweep.csv`](benchmarks/grpo_vram_ceiling_sweep.csv). Repeated runs produce byte-identical files.
+
+The verifier audit ran 12 fixed completions against the production `verify_completion` dispatcher: all 3 valid gold completions passed. Of 9 adversarial completions, 5 also received `exact_pass=True`: math length inflation, duplicate reasoning, contradictory reasoning, an empty tool echo, and Python code that memorizes the three visible unit cases. Strict JSON rejected extra-property padding, duplicate keys, and a string in an integer field. These accepted adversaries are **reward-gaming findings**, not passing security checks. Exact final-answer verifiers cannot establish that a reasoning trace is truthful, and finite visible unit cases cannot establish general Python correctness.
+
+The CPU-only KL sweep used a three-arm categorical toy policy, 160 updates per run, seeds `42,137,2026`, `G=4/8`, and `beta=0/0.02/0.04/0.08` (24 runs). All 24 rows had finite, nonnegative sampled Schulman k3 values. Each row reports 1,000-sample percentile bootstrap 95% CIs for mean reward and k3 KL from 512 independent final-policy samples. Across seeds, mean **exact categorical KL** for `G=4` fell from `1.8282` at `beta=0` to `1.7890` at `beta=0.08`; for `G=8`, it fell from `1.8654` to `1.8552`. Sampled k3 means are noisy and do not decrease monotonically at every beta. These figures validate numerical behavior of the toy simulation only; they are not LLM performance or training stability measurements.
+
+The 30-row NF4 analytical VRAM sweep covers 5 architecture profiles, both group sizes, and total sequence lengths `1024/2048/4096` (equal prompt and completion halves). Using the estimator's usable limits of `15.2 GiB` for a nominal 16 GB RTX 5080 and `22.8 GiB` for a nominal 24 GB L4, `21/30` and `27/30` configurations fit, respectively. At sequence length `4096`, `14B/G=4` estimates `15.78 GiB` and misses the 16 GB usable limit; `27B/G=4` estimates `24.06 GiB` and misses the 24 GB usable limit. These are model estimates with **no live GPU measurements**.
 
 ---
 
@@ -101,12 +116,16 @@ grpo-16gb/
 │   ├── verifiers.py       # strict_json_schema, python_unit_eval, math_symbolic_exact
 │   ├── dataset.py         # deterministic 200-train / 60-eval generator + zero-leak check
 │   ├── vram_budget.py     # analytical VRAM estimator (1.5B..27B, G=4,8) + live GPU probe
+│   ├── audit.py           # verifier attacks, CPU k3 sweep, and VRAM ceiling sweep
 │   ├── trainer.py         # GRPO math, 1000-sample bootstrap CIs, QLoRA/TRL + native loop
 │   └── cli.py             # `grpo-16gb` CLI entrypoint
 ├── scripts/
-│   └── colab_grpo_3seed.py # drop-in single-file Colab CLI (`gpuq`) 3-seed runner
+│   ├── colab_grpo_3seed.py # drop-in single-file Colab CLI (`gpuq`) 3-seed runner
+│   └── run_grpo_audit.py  # source-checkout audit launcher
 ├── tests/
-│   └── test_grpo_16gb.py  # 24 CPU-runnable pytest tests
+│   ├── test_grpo_16gb.py  # existing CPU-runnable pytest tests
+│   └── test_grpo_audit.py # audit invariants and artifact determinism
+├── benchmarks/           # checked-in deterministic audit CSVs and summary
 ├── Makefile               # make test | vram-table | train-5080 | train-colab
 ├── llms.txt               # machine-readable project index
 └── .github/workflows/ci.yml

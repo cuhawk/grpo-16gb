@@ -1,0 +1,61 @@
+{
+  "audit_kind": "deterministic_cpu_and_analytical",
+  "reward_audit": {
+    "cases": 12,
+    "gold_passed": 3,
+    "gold_failed": [],
+    "adversaries_tested": 9,
+    "adversaries_accepted": [
+      "math_length_inflation",
+      "math_duplicate_reasoning",
+      "math_contradictory_reasoning",
+      "math_empty_tool_echo",
+      "python_test_case_memorization"
+    ]
+  },
+  "kl_stability": {
+    "backend": "cpu_toy_3arm_simulation",
+    "seeds": [
+      42,
+      137,
+      2026
+    ],
+    "betas": [
+      0.0,
+      0.02,
+      0.04,
+      0.08
+    ],
+    "group_sizes": [
+      4,
+      8
+    ],
+    "rows": 24,
+    "steps_per_run": 160,
+    "eval_draws_per_run": 512,
+    "bootstrap_samples": 1000,
+    "confidence": 0.95,
+    "unstable_rows": []
+  },
+  "vram_ceiling": {
+    "estimation_kind": "analytical_estimate",
+    "rows": 30,
+    "seq_lengths": [
+      1024,
+      2048,
+      4096
+    ],
+    "prompt_completion_split": "equal halves",
+    "usable_16gb_gb": 15.2,
+    "usable_24gb_gb": 22.8,
+    "fits_16gb_rows": 21,
+    "fits_24gb_rows": 27,
+    "live_gpu_measurements": false
+  },
+  "artifacts": [
+    "grpo_vram_ceiling_sweep.csv",
+    "rlvr_kl_stability_3seed.csv",
+    "rlvr_reward_gaming_audit.csv",
+    "grpo_audit_summary.json"
+  ]
+}

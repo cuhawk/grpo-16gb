@@ -33,7 +33,8 @@ jobs:
       - name: Pytest (CPU-only deterministic suite)
         run: pytest -v
 
-      - name: CLI smoke check (VRAM table + dry-run Colab script)
+      - name: CLI smoke check (VRAM table, audit, and dry-run Colab script)
         run: |
           grpo-16gb vram-table --group-sizes 4,8
+          grpo-16gb audit --out-dir benchmarks
           python scripts/colab_grpo_3seed.py --dry-run
